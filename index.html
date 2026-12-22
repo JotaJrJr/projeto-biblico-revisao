@@ -44,6 +44,10 @@
   .seg button{flex:1;font:inherit;font-size:.82rem;font-weight:600;padding:.4rem .3rem;border:0;
     background:var(--surface);color:var(--muted);cursor:pointer}
   .seg button[aria-pressed="true"]{background:var(--green);color:#fff}
+  /* abas de tipo: quebram linha, para nenhuma ficar cortada fora da tela */
+  #tipoSeg{flex-wrap:wrap;max-width:none;overflow:visible;border:0;gap:.35rem}
+  #tipoSeg button{flex:1 1 auto;min-height:2.5rem;padding:.4rem .7rem;border:1px solid var(--line);border-radius:.5rem;white-space:nowrap}
+  #tipoSeg button[hidden]{display:none}
   .who input{width:100%;font:inherit;font-size:.82rem;padding:.35rem .5rem;border:1px solid var(--line);
     border-radius:.4rem;background:var(--surface);color:var(--ink);margin-top:.4rem}
 
@@ -199,7 +203,7 @@
         DADOS.oracao = res[4].oracoes || [];
         DADOS.serie = (res[5].series || []).map(function(s){ s.titulo = "dia " + s.dia + " — " + s.titulo; return s; });
         gate.classList.add("hidden"); app.classList.remove("hidden");
-        boot(); mostrarTipo(store.__tipo);
+        boot(); prepararAbas(); mostrarTipo(store.__tipo);
       });
     }).catch(function(){ onErr && onErr(); });
   }
@@ -229,6 +233,22 @@
     tipoBtns = document.querySelectorAll("#tipoSeg button");
     tipoBtns.forEach(function(b){
       b.addEventListener("click", function(){ mostrarTipo(b.dataset.tipo); });
+    });
+  }
+  // Só mostra as abas que têm algo para revisar, com o progresso de cada uma.
+  function prepararAbas(){
+    var cheias = Object.keys(DADOS).filter(function(t){ return DADOS[t].length; });
+    if(!cheias.length) return;
+    tipoBtns.forEach(function(b){ b.dataset.rotulo = b.textContent; b.hidden = cheias.indexOf(b.dataset.tipo) < 0; });
+    if(cheias.indexOf(tipo()) < 0) store.__tipo = cheias[0];
+    contarAbas();
+  }
+  function contarAbas(){
+    tipoBtns.forEach(function(b){
+      if(!b.dataset.rotulo || b.hidden) return;
+      var itens = DADOS[b.dataset.tipo];
+      var feitos = itens.filter(function(x){ return (dec(x.id) || {}).status; }).length;
+      b.textContent = b.dataset.rotulo + " " + feitos + "/" + itens.length;
     });
   }
   function papel(){ return store.__papel || "dono"; }
@@ -338,6 +358,7 @@
     });
   }
   function updateProg(){
+    contarAbas();
     var p = papel();
     var itens = window.__ATIVOS || [];
     var done = itens.filter(function(d){ return (store[d.id]||{})[p] && store[d.id][p].status; }).length;
